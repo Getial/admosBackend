@@ -73,6 +73,10 @@ class WorkOrderViewSet(viewsets.ModelViewSet):
             work_order.reviewing_technician = request.user
         elif new_status == WorkOrder.Status.EN_REPARACION and not work_order.repair_technician:
             work_order.repair_technician = request.user
+        elif new_status == WorkOrder.Status.LISTO_PARA_ENTREGAR:
+            was_repaired = serializer.validated_data.get('was_repaired')
+            if was_repaired is not None:
+                work_order.was_repaired = was_repaired
         elif new_status == WorkOrder.Status.ENTREGADO:
             work_order.delivered_at = timezone.now()
 
@@ -140,7 +144,14 @@ class WorkOrderViewSet(viewsets.ModelViewSet):
             return Response({'error': 'No se recibió ningún archivo.'}, status=status.HTTP_400_BAD_REQUEST)
         if payment.receipt_public_id:
             cloudinary.uploader.destroy(payment.receipt_public_id)
-        result = cloudinary.uploader.upload(file, folder=f'admos/receipts/{work_order.id}', resource_type='image')
+        result = cloudinary.uploader.upload(
+            file,
+            folder=f'admos/receipts/{work_order.id}',
+            resource_type='image',
+            quality=85,
+            width=1600,
+            crop='limit',
+        )
         payment.receipt_url = result['secure_url']
         payment.receipt_public_id = result['public_id']
         payment.save()
@@ -154,7 +165,14 @@ class WorkOrderViewSet(viewsets.ModelViewSet):
         file = request.FILES.get('image')
         if not file:
             return Response({'error': 'No se recibió ningún archivo.'}, status=status.HTTP_400_BAD_REQUEST)
-        result = cloudinary.uploader.upload(file, folder=f'admos/orders/{work_order.id}', resource_type='image')
+        result = cloudinary.uploader.upload(
+            file,
+            folder=f'admos/orders/{work_order.id}',
+            resource_type='image',
+            quality='auto',
+            width=1920,
+            crop='limit',
+        )
         DiagnosticPhoto.objects.create(
             work_order=work_order,
             image_url=result['secure_url'],

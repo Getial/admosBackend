@@ -164,9 +164,10 @@ class WorkOrderDetailSerializer(serializers.ModelSerializer):
 
 
 class StatusTransitionSerializer(serializers.Serializer):
-    new_status  = serializers.ChoiceField(choices=WorkOrder.Status.choices)
-    notes       = serializers.CharField(required=False, allow_blank=True, default='')
-    spare_parts = SparePartInlineSerializer(many=True, required=False, default=list)
+    new_status   = serializers.ChoiceField(choices=WorkOrder.Status.choices)
+    notes        = serializers.CharField(required=False, allow_blank=True, default='')
+    spare_parts  = SparePartInlineSerializer(many=True, required=False, default=list)
+    was_repaired = serializers.BooleanField(required=False, allow_null=True, default=None)
 
     def validate(self, data):
         work_order = self.context['work_order']

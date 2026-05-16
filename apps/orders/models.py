@@ -65,6 +65,7 @@ class WorkOrder(models.Model):
     revision_paid       = models.BooleanField(default=False)
     labor_cost          = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     client_labor_cost   = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    was_repaired        = models.BooleanField(null=True, blank=True)
     created_at          = models.DateTimeField(auto_now_add=True)
     updated_at          = models.DateTimeField(auto_now=True)
     delivered_at        = models.DateTimeField(null=True, blank=True)
@@ -93,13 +94,15 @@ class WorkOrder(models.Model):
                 for p in self.spare_parts.all()
                 if p.unit_price is not None and p.client_pays
             )
-        else:
-            labor = self.labor_cost or Decimal('0')
-            parts = sum(
-                p.quantity * p.unit_price
-                for p in self.spare_parts.all()
-                if p.unit_price is not None
-            )
+            return labor + parts
+        if self.was_repaired is False:
+            return self.revision_cost or Decimal('0')
+        labor = self.labor_cost or Decimal('0')
+        parts = sum(
+            p.quantity * p.unit_price
+            for p in self.spare_parts.all()
+            if p.unit_price is not None
+        )
         return labor + parts
 
     @property
